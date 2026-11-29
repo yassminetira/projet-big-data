@@ -1,0 +1,1 @@
+{"version":3,"file":"tenant-context.js","sourceRoot":"","sources":["../../src/common/tenant-context.ts"],"names":[],"mappings":";;;AAAA,6CAAgD;AAOnC,QAAA,aAAa,GAAG,IAAI,+BAAiB,EAAa,CAAC;AAOzD,MAAM,WAAW,GAAG,CAAI,EAAwB,EAAc,EAAE,CACrE,qBAAa,CAAC,GAAG,CAAC,EAAE,QAAQ,EAAE,IAAI,EAAE,MAAM,EAAE,IAAI,EAAE,EAAE,KAAK,IAAI,EAAE,CAAC,MAAM,EAAE,EAAE,CAAC,CAAC;AADjE,QAAA,WAAW,eACsD"}
