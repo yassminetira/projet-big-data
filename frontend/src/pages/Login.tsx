@@ -17,7 +17,7 @@ export default function Login() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true); setError('');
-    try { await login(email.trim(), password); nav('/'); }
+    try { await login(email.trim(), password); const r = sessionStorage.getItem('redirect'); sessionStorage.removeItem('redirect'); nav(r || '/'); }
     catch (err: any) { setError(err.message === 'Failed to fetch' ? "Impossible de joindre le serveur. Vérifiez que l'API est démarrée." : err.message); }
     finally { setBusy(false); }
   };

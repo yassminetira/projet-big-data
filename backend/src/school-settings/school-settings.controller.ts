@@ -1,22 +1,9 @@
-﻿# Lot 1 (backend) : parametres ecole, soldes, destinataires, modification d'un controle. Aucune migration.
-param([string]$Root = (Get-Location).Path)
-$ErrorActionPreference = 'Stop'
-if ('é'.Length -ne 1) { throw 'Enregistre ce script en UTF-8 AVEC BOM (voir la commande de conversion).' }
-$Utf8 = New-Object System.Text.UTF8Encoding $false
-function W([string]$Rel, [string]$Content) {
-    $p = Join-Path $Root $Rel
-    New-Item -ItemType Directory -Force -Path (Split-Path $p) | Out-Null
-    [System.IO.File]::WriteAllText($p, ($Content.Replace("`r`n", "`n").TrimEnd() + "`n"), $Utf8)
-    Write-Host "  + $Rel"
-}
-
-W 'backend\src\school-settings\school-settings.controller.ts' @'
 import {
   BadRequestException, Body, Controller, ForbiddenException, Get, NotFoundException,
   Param, ParseUUIDPipe, Patch, Query,
 } from '@nestjs/common';
-import { Prisma, Role } from '@prisma/client';
-import { IsDateString, IsInt, IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, Matches, Max, Min, MinLength } from 'class-validator';
+import { EvalKind, Prisma, Role } from '@prisma/client';
+import { IsDateString, IsEnum, IsInt, IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, Matches, Max, Min, MinLength } from 'class-validator';
 import { AuthUser, CurrentUser, Roles } from '../common/decorators';
 import { AuditService } from '../core/audit.service';
 import { PrismaService } from '../core/prisma.service';
@@ -33,6 +20,7 @@ class UpdateEvalDto {
   @IsOptional() @IsDateString() date?: string;
   @IsOptional() @IsInt() @Min(1) @Max(3) term?: number;
   @IsOptional() @IsNumber() @IsPositive() maxScore?: number;
+  @IsOptional() @IsEnum(EvalKind) kind?: EvalKind;
 }
 
 /** Paramètres de l'école de l'utilisateur connecté (l'école vient du jeton, jamais de l'URL). */
@@ -159,73 +147,3 @@ export class EvaluationsPatchController {
     return after;
   }
 }
-'@
-
-W 'backend\src\school-settings\school-settings.module.ts' @'
-import { Module } from '@nestjs/common';
-import { DirectoryController, EvaluationsPatchController, SchoolSettingsController } from './school-settings.controller';
-
-@Module({ controllers: [SchoolSettingsController, DirectoryController, EvaluationsPatchController] })
-export class SchoolSettingsModule {}
-'@
-
-W 'backend\test\lot1.e2e-spec.ts' @'
-import { INestApplication, ValidationPipe } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import request from 'supertest';
-import { AppModule } from '../src/app.module';
-
-describe('Lot 1 : soldes, destinataires, contrôles (nécessite SEED_DEMO=true npm run seed)', () => {
-  let app: INestApplication;
-  const http = () => request(app.getHttpServer());
-  const login = async (email: string) =>
-    (await http().post('/api/auth/login').send({ email, password: 'Passw0rd!' }).expect(201)).body.accessToken as string;
-  const auth = (t: string) => ({ Authorization: `Bearer ${t}` });
-  const ids = (rows: any[]) => rows.map((x) => x.studentId ?? x.id);
-
-  beforeAll(async () => {
-    const mod = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    app = mod.createNestApplication();
-    app.setGlobalPrefix('api');
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
-    await app.init();
-  });
-  afterAll(() => app.close());
-
-  it("soldes, destinataires et contrôles restent dans l'école", async () => {
-    const ta = await login('admin.a@demo.tn');
-    const tb = await login('admin.b@demo.tn');
-
-    const balA = (await http().get('/api/school/balances').set(auth(ta)).expect(200)).body.rows;
-    const balB = (await http().get('/api/school/balances').set(auth(tb)).expect(200)).body.rows;
-    expect(balA.length).toBeGreaterThan(0);
-    expect(ids(balA).some((i: string) => ids(balB).includes(i))).toBe(false);
-
-    const recA = (await http().get('/api/directory/recipients').set(auth(ta)).expect(200)).body;
-    const recB = (await http().get('/api/directory/recipients').set(auth(tb)).expect(200)).body;
-    expect(recA.length).toBeGreaterThan(0);
-    expect(ids(recA).some((i: string) => ids(recB).includes(i))).toBe(false);
-
-    const evB = (await http().get('/api/evaluations').set(auth(tb)).expect(200)).body[0];
-    await http().patch(`/api/evaluations/${evB.id}`).set(auth(ta)).send({ title: 'Hack' }).expect(404);
-  });
-
-  it("un parent ne peut ni modifier l'école ni voir les soldes", async () => {
-    const t = await login('parent.a@demo.tn');
-    await http().patch('/api/school').set(auth(t)).send({ currentYear: '2030-2031' }).expect(403);
-    await http().get('/api/school/balances').set(auth(t)).expect(403);
-  });
-});
-'@
-
-# Enregistre le module dans app.module.ts
-$p = Join-Path $Root 'backend\src\app.module.ts'
-$t = [System.IO.File]::ReadAllText($p, $Utf8)
-if ($t.Contains('SchoolSettingsModule')) { Write-Host '  = app.module.ts deja a jour' }
-else {
-    $t = $t.Replace("import { MessagesModule } from './messages/messages.module';", "import { MessagesModule } from './messages/messages.module';`nimport { SchoolSettingsModule } from './school-settings/school-settings.module';")
-    $t = $t -replace '(\r?\n\s*)MessagesModule,', '$1MessagesModule,$1SchoolSettingsModule,'
-    [System.IO.File]::WriteAllText($p, $t, $Utf8)
-    Write-Host '  ~ backend\src\app.module.ts'
-}
-Write-Host 'Backend Lot 1 ecrit. Le serveur en mode watch redemarre tout seul.' -ForegroundColor Green

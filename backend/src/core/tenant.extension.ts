@@ -5,6 +5,8 @@ import { tenantStorage } from '../common/tenant-context';
 const TENANT_MODELS = new Set([
   'User', 'Student', 'ParentStudent', 'SchoolClass', 'Subject', 'TeacherAssignment',
   'Evaluation', 'Grade', 'FeeSchedule', 'Payment', 'Message', 'MessageRecipient', 'AuditLog',
+  'Room', 'TimetableSlot', 'Absence', 'Announcement', 'Notification',
+  'Homework', 'Submission', 'Attachment', 'HomeworkSeen', 'SchoolEvent',
 ]);
 const FILTERED = new Set([
   'findFirst', 'findFirstOrThrow', 'findMany', 'findUnique', 'findUniqueOrThrow',

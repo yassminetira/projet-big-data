@@ -26,7 +26,7 @@ class ListUsersQuery {
   @IsOptional() @IsEnum(Role) role?: Role;
 }
 
-const SAFE = { id: true, email: true, firstName: true, lastName: true, role: true, isActive: true, createdAt: true } as const;
+const SAFE = { id: true, email: true, firstName: true, lastName: true, role: true, isActive: true, createdAt: true, avatar: true, phone: true } as const;
 
 @Injectable()
 export class UsersService {

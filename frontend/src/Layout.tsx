@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './auth';
+import { useSchool } from './school';
 import { useTheme } from './theme';
 import { Icon } from './icons';
 import { Avatar, Menu, ROLE_LABEL, cx, useApi } from './ui';
@@ -11,9 +12,19 @@ const I = {
   dash: { to: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
   students: { to: '/students', label: 'Élèves', icon: 'users' },
   classes: { to: '/classes', label: 'Classes', icon: 'book' },
+  subjects: { to: '/subjects', label: 'Matières', icon: 'file' },
+  rooms: { to: '/rooms', label: 'Salles', icon: 'door' },
+  timetable: { to: '/timetable', label: 'Emploi du temps', icon: 'calendar' },
   grades: { to: '/grades', label: 'Notes', icon: 'clipboard' },
+  attendance: { to: '/attendance', label: 'Absences', icon: 'userx' },
+  homework: { to: '/homework', label: 'Devoirs', icon: 'bookopen' },
+  calendar: { to: '/calendar', label: 'Calendrier', icon: 'calendardays' },
   payments: { to: '/payments', label: 'Paiements', icon: 'wallet' },
+  fees: { to: '/fees', label: 'Tarifs', icon: 'tag' },
   messages: { to: '/messages', label: 'Messagerie', icon: 'message' },
+  announcements: { to: '/announcements', label: 'Annonces', icon: 'megaphone' },
+  users: { to: '/users', label: 'Utilisateurs', icon: 'user' },
+  settings: { to: '/settings', label: 'Paramètres', icon: 'sliders' },
   schools: { to: '/schools', label: 'Établissements', icon: 'school' },
 };
 
@@ -21,33 +32,37 @@ export function groupsFor(role: string): Group[] {
   const g = (title: string, ...items: Item[]): Group => ({ title, items });
   switch (role) {
     case 'SUPER_ADMIN': return [g('Plateforme', I.dash, I.schools)];
-    case 'ADMIN': return [g('Vue générale', I.dash), g('Vie scolaire', I.students, I.classes), g('Pédagogie', I.grades), g('Administration', I.payments), g('Communication', I.messages)];
-    case 'TEACHER': return [g('Vue générale', I.dash), g('Vie scolaire', I.students, I.classes), g('Pédagogie', I.grades), g('Communication', I.messages)];
-    case 'ACCOUNTANT': return [g('Vue générale', I.dash), g('Vie scolaire', I.students), g('Administration', I.payments), g('Communication', I.messages)];
-    case 'PARENT': return [g('Vue générale', I.dash), g('Mon espace', { ...I.students, label: 'Mes enfants' }, I.payments), g('Communication', I.messages)];
-    default: return [g('Vue générale', I.dash), g('Mon espace', { ...I.students, label: 'Mon profil' }), g('Communication', I.messages)];
+    case 'ADMIN': return [g('Vue générale', I.dash), g('Vie scolaire', I.students, I.classes, I.subjects, I.rooms, I.timetable), g('Pédagogie', I.grades, I.attendance, I.homework, I.calendar), g('Administration', I.payments, I.fees), g('Communication', I.messages, I.announcements), g('Configuration', I.users, I.settings)];
+    case 'TEACHER': return [g('Vue générale', I.dash), g('Vie scolaire', I.students, I.classes, I.timetable), g('Pédagogie', I.grades, I.attendance, I.homework, I.calendar), g('Communication', I.messages, I.announcements)];
+    case 'ACCOUNTANT': return [g('Vue générale', I.dash), g('Vie scolaire', I.students), g('Administration', I.payments, I.fees), g('Communication', I.messages, I.announcements)];
+    case 'PARENT': return [g('Vue générale', I.dash), g('Mon espace', { ...I.students, label: 'Mes enfants' }, I.timetable, I.attendance, I.homework, I.calendar, I.payments), g('Communication', I.messages, I.announcements)];
+    default: return [g('Vue générale', I.dash), g('Mon espace', { ...I.students, label: 'Mon profil' }, I.timetable, I.attendance, I.homework, I.calendar), g('Communication', I.messages, I.announcements)];
   }
 }
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
-  const { theme, toggle } = useTheme();
+  const { year, name } = useSchool();
+  const { resolved: theme, toggle } = useTheme();
+  const nav = useNavigate();
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('collapsed') === '1'; } catch { return false; } });
   const [drawer, setDrawer] = useState(false);
   const groups = groupsFor(user.role);
   const flat = groups.flatMap((x) => x.items);
-  const current = flat.find((i) => pathname.startsWith(i.to))?.label ?? 'Dashboard';
+  const current = pathname.startsWith('/receipts') ? 'Reçu' : pathname.startsWith('/profile') ? 'Mon profil' : pathname.startsWith('/notifications') ? 'Notifications' : flat.find((i) => pathname.startsWith(i.to))?.label ?? 'Dashboard';
   const isPlatform = user.role === 'SUPER_ADMIN';
   const inbox = useApi<any[]>(isPlatform ? null : '/messages/inbox');
-  const unread = inbox.data?.filter((r) => !r.readAt).length ?? 0;
+  const notif = useApi<any>(isPlatform ? null : '/notifications/unread-count');
+  const unreadMsg = inbox.data?.filter((r) => !r.readAt).length ?? 0;
+  const unreadNotif = notif.data?.count ?? 0;
 
   useEffect(() => { try { localStorage.setItem('collapsed', collapsed ? '1' : '0'); } catch { /* ignore */ } }, [collapsed]);
-  useEffect(() => { setDrawer(false); if (!isPlatform) inbox.reload(); }, [pathname]);
+  useEffect(() => { setDrawer(false); if (!isPlatform) { inbox.reload(); notif.reload(); } }, [pathname]);
 
   const lab = collapsed ? 'lg:hidden' : '';
   const fullName = `${user.firstName} ${user.lastName}`;
-  const schoolName = user.schoolName ?? 'Administration';
+  const schoolName = name ?? user.schoolName ?? 'Administration';
 
   return (
     <div className="min-h-screen">
@@ -82,7 +97,8 @@ export default function Layout({ children }: { children: ReactNode }) {
                     {({ isActive }) => (
                       <>
                         {isActive && <span className="absolute bottom-2 left-0 top-2 w-1 rounded-r bg-brand" />}
-                        <Icon name={it.icon} /><span className={lab}>{it.label}</span>
+                        <Icon name={it.icon} /><span className={cx('flex-1', lab)}>{it.label}</span>
+                        {it.to === '/messages' && unreadMsg > 0 && <span className={cx('grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-white', lab)} aria-label={`${unreadMsg} messages non lus`}>{unreadMsg}</span>}
                       </>
                     )}
                   </NavLink>
@@ -103,20 +119,21 @@ export default function Layout({ children }: { children: ReactNode }) {
             <span className="hidden sm:inline">{schoolName} / </span><span className="font-medium text-ink">{current}</span>
           </nav>
           <div className="ml-auto flex items-center gap-1">
+            {!isPlatform && <span className="mr-2 hidden items-center rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-muted md:inline-flex">Année {year}</span>}
             <button onClick={toggle} aria-label={theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'}
               className="grid h-10 w-10 place-items-center rounded-lg text-muted hover:bg-surface2">
               <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
             </button>
             {!isPlatform && (
-              <Link to="/messages" aria-label={`Messages non lus : ${unread}`} className="relative grid h-10 w-10 place-items-center rounded-lg text-muted hover:bg-surface2">
+              <Link to="/notifications" aria-label={`Notifications non lues : ${unreadNotif}`} className="relative grid h-10 w-10 place-items-center rounded-lg text-muted hover:bg-surface2">
                 <Icon name="bell" />
-                {unread > 0 && <span className="absolute right-1.5 top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-bold text-white">{unread}</span>}
+                {unreadNotif > 0 && <span className="absolute right-1.5 top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-bold text-white">{unreadNotif}</span>}
               </Link>
             )}
             <Menu label="Menu du profil" buttonClass="ml-1 flex items-center gap-2 rounded-lg p-1 hover:bg-surface2"
-              button={<><Avatar name={fullName} size={32} /><span className="hidden pr-2 text-left sm:block"><span className="block text-sm font-medium leading-4 text-ink">{user.firstName}</span><span className="text-xs text-muted">{ROLE_LABEL[user.role]}</span></span></>}
+              button={<><Avatar name={fullName} size={32} src={user.avatar} /><span className="hidden pr-2 text-left sm:block"><span className="block text-sm font-medium leading-4 text-ink">{user.firstName}</span><span className="text-xs text-muted">{ROLE_LABEL[user.role]}</span></span></>}
               header={<><div className="text-sm font-medium text-ink">{fullName}</div><div className="text-xs text-muted">{user.email}</div></>}
-              items={[{ label: 'Déconnexion', icon: 'logout', onClick: logout }]} />
+              items={[{ label: 'Mon profil', icon: 'user', onClick: () => nav('/profile') }, { label: 'Apparence', icon: 'sliders', onClick: () => nav('/profile?tab=appearance') }, { label: 'Déconnexion', icon: 'logout', onClick: logout }]} />
           </div>
         </header>
         <main className="mx-auto max-w-[1400px] p-4 sm:p-6 lg:p-8">

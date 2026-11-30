@@ -49,6 +49,16 @@ model School {
   payments        Payment[]
   messages        Message[]
   auditLogs       AuditLog[]
+  rooms         Room[]
+  slots         TimetableSlot[]
+  absences      Absence[]
+  announcements Announcement[]
+  notifications Notification[]
+  homeworks     Homework[]
+  submissions   Submission[]
+  attachments   Attachment[]
+  homeworkSeen  HomeworkSeen[]
+  events        SchoolEvent[]
 }
 
 model User {
@@ -57,6 +67,8 @@ model User {
   school       School?             @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   email        String              @unique
   passwordHash String
+  avatar       String?
+  phone        String?
   firstName    String
   lastName     String
   role         Role
@@ -68,6 +80,10 @@ model User {
   inbox        MessageRecipient[]
 
   @@index([schoolId, role])
+  slots         TimetableSlot[]
+  announcements Announcement[]
+  notifications Notification[]
+  homeworks    Homework[]
 }
 
 model SchoolClass {
@@ -84,6 +100,9 @@ model SchoolClass {
   evaluations Evaluation[]
 
   @@unique([schoolId, level, section, schoolYear])
+  slots       TimetableSlot[]
+  homeworks   Homework[]
+  events      SchoolEvent[]
 }
 
 model Subject {
@@ -97,6 +116,8 @@ model Subject {
   assignments TeacherAssignment[]
 
   @@unique([schoolId, name, level])
+  slots       TimetableSlot[]
+  homeworks   Homework[]
 }
 
 model TeacherAssignment {
@@ -124,6 +145,7 @@ model Student {
   birthDate    DateTime
   gender       String?
   medicalNotes String?
+  photo        String?
   entryYear    String
   classId      String?
   class        SchoolClass?    @relation(fields: [classId], references: [id])
@@ -136,6 +158,8 @@ model Student {
 
   @@unique([schoolId, matricule])
   @@index([schoolId, classId])
+  absences     Absence[]
+  submissions  Submission[]
 }
 
 model ParentStudent {
@@ -165,6 +189,7 @@ model Evaluation {
   grades     Grade[]
 
   @@index([schoolId, classId, term])
+  kind       EvalKind    @default(CONTROL)
 }
 
 model Grade {
@@ -256,4 +281,221 @@ model AuditLog {
   createdAt DateTime @default(now())
 
   @@index([schoolId, createdAt])
+}
+
+enum AttendanceKind {
+  ABSENT
+  LATE
+}
+
+enum AbsenceStatus {
+  UNJUSTIFIED
+  PENDING
+  JUSTIFIED
+  REJECTED
+}
+
+enum Audience {
+  ALL
+  PARENTS
+  TEACHERS
+  STUDENTS
+  STAFF
+}
+
+model Room {
+  id          String          @id @default(uuid())
+  schoolId    String
+  school      School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  name        String
+  capacity    Int
+  isAvailable Boolean         @default(true)
+  slots       TimetableSlot[]
+
+  @@unique([schoolId, name])
+}
+
+model TimetableSlot {
+  id         String      @id @default(uuid())
+  schoolId   String
+  school     School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  classId    String
+  class      SchoolClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  subjectId  String
+  subject    Subject     @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  teacherId  String
+  teacher    User        @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  roomId     String?
+  room       Room?       @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  weekday    Int
+  startMin   Int
+  endMin     Int
+  schoolYear String
+
+  @@index([schoolId, schoolYear, weekday])
+  @@index([schoolId, classId])
+  @@index([schoolId, teacherId])
+}
+
+model Absence {
+  id           String         @id @default(uuid())
+  schoolId     String
+  school       School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  studentId    String
+  student      Student        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  date         DateTime       @db.Date
+  kind         AttendanceKind
+  status       AbsenceStatus  @default(UNJUSTIFIED)
+  reason       String?
+  note         String?
+  justifiedAt  DateTime?
+  recordedById String
+  schoolYear   String
+  createdAt    DateTime       @default(now())
+
+  @@unique([studentId, date])
+  @@index([schoolId, date])
+}
+
+model Announcement {
+  id         String   @id @default(uuid())
+  schoolId   String
+  school     School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  title      String
+  body       String
+  audience   Audience @default(ALL)
+  important  Boolean  @default(false)
+  correctsId String?
+  createdAt  DateTime @default(now())
+
+  @@index([schoolId, createdAt])
+}
+
+model Notification {
+  id        String    @id @default(uuid())
+  schoolId  String
+  school    School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String?
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([schoolId, userId, createdAt])
+}
+
+enum EvalKind {
+  CONTROL
+  SUPERVISED
+  EXAM
+  ORAL
+}
+
+enum AttachmentKind {
+  HOMEWORK
+  CORRECTION
+  SUBMISSION
+}
+
+enum EventType {
+  EXAM
+  ORAL
+  EVENT
+  HOLIDAY
+}
+
+model Homework {
+  id          String         @id @default(uuid())
+  schoolId    String
+  school      School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  classId     String
+  class       SchoolClass    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  subjectId   String
+  subject     Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  teacherId   String
+  teacher     User           @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  title       String
+  description String
+  dueDate     DateTime
+  maxScore    Float          @default(20)
+  schoolYear  String
+  createdAt   DateTime       @default(now())
+  attachments Attachment[]
+  submissions Submission[]
+  seen        HomeworkSeen[]
+
+  @@index([schoolId, classId, dueDate])
+}
+
+model Submission {
+  id             String       @id @default(uuid())
+  schoolId       String
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  homeworkId     String
+  homework       Homework     @relation(fields: [homeworkId], references: [id], onDelete: Cascade)
+  studentId      String
+  student        Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  submittedAt    DateTime     @default(now())
+  isLate         Boolean      @default(false)
+  score          Float?
+  teacherComment String?
+  gradedAt       DateTime?
+  attachments    Attachment[]
+
+  @@unique([homeworkId, studentId])
+  @@index([schoolId, studentId])
+}
+
+model Attachment {
+  id           String         @id @default(uuid())
+  schoolId     String
+  school       School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  kind         AttachmentKind
+  homeworkId   String?
+  homework     Homework?      @relation(fields: [homeworkId], references: [id], onDelete: Cascade)
+  submissionId String?
+  submission   Submission?    @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  name         String
+  mime         String
+  size         Int
+  key          String
+  uploadedById String
+  createdAt    DateTime       @default(now())
+
+  @@index([schoolId, homeworkId])
+  @@index([schoolId, submissionId])
+}
+
+model HomeworkSeen {
+  id         String   @id @default(uuid())
+  schoolId   String
+  school     School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  homeworkId String
+  homework   Homework @relation(fields: [homeworkId], references: [id], onDelete: Cascade)
+  parentId   String
+  seenAt     DateTime @default(now())
+
+  @@unique([homeworkId, parentId])
+}
+
+model SchoolEvent {
+  id          String       @id @default(uuid())
+  schoolId    String
+  school      School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  type        EventType
+  date        DateTime     @db.Date
+  startMin    Int?
+  classId     String?
+  class       SchoolClass? @relation(fields: [classId], references: [id], onDelete: Cascade)
+  createdById String
+  createdAt   DateTime     @default(now())
+
+  @@index([schoolId, date])
 }

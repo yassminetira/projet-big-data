@@ -80,7 +80,7 @@ export function PageHeader({ title, count, children }: { title: string; count?: 
 }
 
 const TONE: Record<string, string> = {
-  brand: 'bg-brand/10 text-teal-700 dark:text-teal-300',
+  brand: 'bg-brand/10 text-brand-text',
   ok: 'bg-ok/10 text-green-700 dark:text-green-400',
   warn: 'bg-warn/10 text-amber-700 dark:text-amber-400',
   danger: 'bg-danger/10 text-red-700 dark:text-red-400',
@@ -101,7 +101,8 @@ export function SchoolBadge({ s }: { s: any }) {
   return <Badge tone={t}>{l}</Badge>;
 }
 
-export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
+export function Avatar({ name, size = 36, src }: { name: string; size?: number; src?: string | null }) {
+  if (src) return <img src={src} alt="" width={size} height={size} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />;
   const tones = ['brand', 'info', 'special', 'warn', 'ok'];
   const h = [...name].reduce((a, c) => a + c.charCodeAt(0), 0);
   const initials = name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('');
@@ -155,16 +156,18 @@ export function BarList({ data }: { data: { label: string; value: number; max?: 
 }
 
 export function Modal({ open, title, description, onClose, children, wide }: any) {
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && closeRef.current();
     document.addEventListener('keydown', esc);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const t = setTimeout(() => box.current?.querySelector<HTMLElement>('input,select,textarea')?.focus(), 60);
     return () => { document.removeEventListener('keydown', esc); document.body.style.overflow = prev; clearTimeout(t); };
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">

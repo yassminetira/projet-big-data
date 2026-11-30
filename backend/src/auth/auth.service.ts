@@ -23,7 +23,7 @@ export class AuthService {
       accessToken: await this.jwt.signAsync(payload),
       user: {
         id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName,
-        role: user.role, schoolId: user.schoolId, schoolName: user.school?.name ?? null,
+        role: user.role, schoolId: user.schoolId, schoolName: user.school?.name ?? null, avatar: user.avatar, phone: user.phone,
       },
     };
   }
@@ -35,7 +35,7 @@ export class AuthService {
     if (!user) throw new UnauthorizedException();
     return {
       id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName,
-      role: user.role, schoolId: user.schoolId, schoolName: user.school?.name ?? null,
+      role: user.role, schoolId: user.schoolId, schoolName: user.school?.name ?? null, avatar: user.avatar, phone: user.phone,
     };
   }
 }

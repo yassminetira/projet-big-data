@@ -19,6 +19,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(r.user);
   };
   const logout = () => { localStorage.removeItem('token'); setUser(null); };
+  const update = (patch: any) => setUser((u: any) => (u ? { ...u, ...patch } : u));
 
-  return <Ctx.Provider value={{ user, ready, login, logout }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ user, ready, login, logout, update }}>{children}</Ctx.Provider>;
 }

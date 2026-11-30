@@ -15,6 +15,10 @@ import { StudentsModule } from './students/students.module';
 import { GradesModule } from './grades/grades.module';
 import { PaymentsModule } from './payments/payments.module';
 import { MessagesModule } from './messages/messages.module';
+import { SchoolSettingsModule } from './school-settings/school-settings.module';
+import { ProfileModule } from './profile/profile.module';
+import { Lot2Module } from './lot2/lot2.module';
+import { Lot3Module } from './lot3/lot3.module';
 
 @Module({
   imports: [
@@ -37,6 +41,10 @@ import { MessagesModule } from './messages/messages.module';
     GradesModule,
     PaymentsModule,
     MessagesModule,
+    SchoolSettingsModule,
+    ProfileModule,
+    Lot2Module,
+    Lot3Module,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

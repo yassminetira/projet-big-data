@@ -1,6 +1,8 @@
 import { useNavigate } from 'react-router-dom';
+import UpcomingCard from '../components/UpcomingCard';
 import { useAuth } from '../auth';
-import { Avatar, Badge, BarList, Btn, Card, CardTitle, EmptyState, SchoolBadge, StatCard, YEAR, fmtDate, fmtMoney, useApi } from '../ui';
+import { useSchool } from '../school';
+import { Avatar, Badge, BarList, Btn, Card, CardTitle, EmptyState, SchoolBadge, StatCard, fmtDate, fmtMoney, useApi } from '../ui';
 
 const today = () => new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -63,6 +65,7 @@ function SchoolDashboard() {
   const { user } = useAuth();
   const nav = useNavigate();
   const role = user.role;
+  const { year: YEAR } = useSchool();
   const staff = ['ADMIN', 'TEACHER', 'ACCOUNTANT'].includes(role);
   const students = useApi<any[]>('/students');
   const classes = useApi<any[]>(staff ? '/classes' : null);
@@ -127,5 +130,6 @@ function SchoolDashboard() {
 
 export default function Dashboard() {
   const { user } = useAuth();
-  return user.role === 'SUPER_ADMIN' ? <PlatformDashboard /> : <SchoolDashboard />;
+  if (user.role === 'SUPER_ADMIN') return <PlatformDashboard />;
+  return (<><SchoolDashboard /><div className="mt-6"><UpcomingCard /></div></>);
 }

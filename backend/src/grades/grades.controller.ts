@@ -1,8 +1,8 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Put, Query, Res } from '@nestjs/common';
 import { Type } from 'class-transformer';
-import { Role } from '@prisma/client';
+import { EvalKind, Role } from '@prisma/client';
 import { Response } from 'express';
-import { ArrayMinSize, IsArray, IsDateString, IsInt, IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, IsUUID, Max, Min, ValidateNested } from 'class-validator';
+import { ArrayMinSize, IsArray, IsDateString, IsEnum, IsInt, IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, IsUUID, Max, Min, ValidateNested } from 'class-validator';
 import { AuthUser, CurrentUser, Roles } from '../common/decorators';
 import { GradesService } from './grades.service';
 
@@ -13,6 +13,7 @@ export class EvalDto {
   @IsDateString() date: string;
   @IsInt() @Min(1) @Max(3) term: number;
   @IsOptional() @IsNumber() @IsPositive() maxScore?: number;
+  @IsOptional() @IsEnum(EvalKind) kind?: EvalKind;
   @IsString() @IsNotEmpty() schoolYear: string;
 }
 export class ListEvalQuery {

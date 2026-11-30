@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { PartialType } from '@nestjs/mapped-types';
 import { Role } from '@prisma/client';
-import { IsArray, IsDateString, IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
+import { IsArray, IsDateString, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
 import { AuthUser, CurrentUser, Roles } from '../common/decorators';
 import { StudentsService } from './students.service';
 
@@ -12,6 +12,7 @@ export class CreateStudentDto {
   @IsDateString() birthDate: string;
   @IsOptional() @IsString() gender?: string;
   @IsOptional() @IsString() medicalNotes?: string;
+  @IsOptional() @IsString() @MaxLength(150000) @Matches(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]{20,}$/) photo?: string | null;
   @IsString() @IsNotEmpty() entryYear: string;
   @IsOptional() @IsUUID() classId?: string;
   @IsOptional() @IsUUID() userId?: string;
